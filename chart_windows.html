@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px system-ui, sans-serif; color: #182534; }
+  main { height: 100vh; overflow: auto; position: relative; padding: 4px 5px 12px; }
+  .window {
+    width: 100%; min-width: min(320px, 100%); max-width: 100%;
+    height: 405px; min-height: 260px;
+    margin-bottom: 14px; display: flex; flex-direction: column;
+    border: 1px solid #d5dfea; border-radius: 10px;
+    background: white; overflow: hidden; resize: both;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 44px; padding: 5px 10px 5px 14px;
+    background: #f1f5fa; border-bottom: 1px solid #d5dfea;
+  }
+  h2 { margin: 0; font-size: 15px; }
+  button {
+    min-width: 32px; min-height: 30px; background: white;
+    border: 1px solid #c5d3e2; border-radius: 5px; cursor: pointer;
+    color: inherit; font: inherit;
+  }
+  button:hover { background: #e4edf8; }
+  .content { flex: 1; min-height: 0; padding: 0 8px 9px 0; }
+  .content > div, .plotly-graph-div { width: 100%; height: 100%; }
+  .minimized { height: 46px !important; min-height: 46px; resize: none; }
+  .minimized .content { display: none; }
+  .maximized {
+    position: fixed; inset: 4px; z-index: 10; margin: 0;
+    width: auto !important; height: auto !important;
+    max-width: none; min-height: 0; resize: none;
+  }
+</style>
+</head>
+<body>
+<main aria-label="沿線圖表工作區">
+  <section class="window" aria-labelledby="pressure-title" data-label="壓力圖">
+    <header>
+      <h2 id="pressure-title">沿線壓力</h2>
+      <div>
+        <button type="button" data-action="minimize" aria-controls="pressure-content" aria-label="最小化壓力圖" title="最小化壓力圖">−</button>
+        <button type="button" data-action="maximize" aria-controls="pressure-content" aria-label="最大化壓力圖" title="最大化壓力圖">□</button>
+      </div>
+    </header>
+    <div class="content" id="pressure-content"><!-- PRESSURE_CHART --></div>
+  </section>
+  <section class="window" aria-labelledby="flow-title" data-label="流量圖">
+    <header>
+      <h2 id="flow-title">沿線流量</h2>
+      <div>
+        <button type="button" data-action="minimize" aria-controls="flow-content" aria-label="最小化流量圖" title="最小化流量圖">−</button>
+        <button type="button" data-action="maximize" aria-controls="flow-content" aria-label="最大化流量圖" title="最大化流量圖">□</button>
+      </div>
+    </header>
+    <div class="content" id="flow-content"><!-- FLOW_CHART --></div>
+  </section>
+</main>
+<script>
+  const panels = document.querySelectorAll(".window");
+
+  function setMode(panel, mode) {
+    panel.classList.toggle("minimized", mode === "minimized");
+    panel.classList.toggle("maximized", mode === "maximized");
+    const minimize = panel.querySelector('[data-action="minimize"]');
+    const maximize = panel.querySelector('[data-action="maximize"]');
+
+    for (const [button, active, label, icon] of [
+      [minimize, mode === "minimized", "最小化", "−"],
+      [maximize, mode === "maximized", "最大化", "□"],
+    ]) {
+      button.textContent = active ? "↙" : icon;
+      button.setAttribute("aria-pressed", String(active));
+      button.title = (active ? "還原" : label) + panel.dataset.label;
+      button.setAttribute("aria-label", button.title);
+    }
+  }
+
+  for (const panel of panels) {
+    panel.querySelector("header").addEventListener("click", (event) => {
+      const action = event.target.closest("button")?.dataset.action;
+      if (action === "minimize") {
+        setMode(panel, panel.classList.contains("minimized") ? "normal" : "minimized");
+      }
+      if (action === "maximize") {
+        for (const other of panels) {
+          if (other !== panel && other.classList.contains("maximized")) setMode(other, "normal");
+        }
+        setMode(panel, panel.classList.contains("maximized") ? "normal" : "maximized");
+      }
+    });
+
+    const content = panel.querySelector(".content");
+    const graph = content.querySelector(".plotly-graph-div");
+    new ResizeObserver(([entry]) => {
+      if (entry.contentRect.height > 0 && entry.contentRect.width > 0 && graph._fullLayout) {
+        Plotly.Plots.resize(graph);
+      }
+    }).observe(content);
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const maximized = document.querySelector(".maximized");
+    if (maximized) setMode(maximized, "normal");
+  });
+</script>
+</body>
+</html>

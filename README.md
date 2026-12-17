@@ -1,2 +1,29 @@
-# pipeline-fem-simulation
-A finite element simulation of pressure distribution and leakage in long-distance natural gas pipelines using Python and Streamlit.
+# FEM 期末專案｜雙端量測反算版 2026-12-17
+
+解壓後用 VS Code 開啟含有 pipeline_fem.py 的資料夾，建議 Python 3.12。在終端機執行
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run pipeline_fem.py
+```
+
+左欄可切回原版正向 FEM。原說明見 ORIGINAL.md，results 為原版範例。新版由 balance_ui.py 顯示，balance.py 負責換算與反算，solver.py 負責 P1 回代。
+如需驗證，分別執行 python verify.py、python test_spatial.py、python test_balance.py。
+
+## 如何讀取結果
+
+1. 對齊兩端時鐘及積算區間。使用同一基準狀態。若是工況流量，先用各端絕壓、絕對溫度及 Z 換算質量。波動大時應先逐筆換算再平均。若氣質不同，請另依組成換成 kg/s 輸入，水力部分仍只採單一氣體常數。
+2. 管存 M 約等於 AL p平均/(ZRT)。假設該時段氣溫、Z、組成固定。平均壓力變化要用末時刻的空間平均減初時刻的空間平均。只有單一時刻的兩個壓力無法求此量。若沿線壓力近似線性，可用兩端平均粗估各時刻空間平均。
+3. 以同一時段的平均質量流率計算 r = 入口 − 出口 − 已知取氣 − ΔM/Δt。兩表假設誤差界為各筆讀值乘百分比後相加，並非統計信賴區間。r 仍可含計量偏差、遺漏取氣等。未建模中途注入與逆流。
+4. 先選全線平均流量作基準。若入口大於出口，可另假設整個進出差為單點取氣，拖動位置比較。若有顯著管存變化，應改用暫態模型。此版不會以校正摩擦消除質量差。
+5. 以已知高差校正 f 最易解讀。若兩者都未知，先以零高差得到單一等效 f，或查看參數曲線。建議用多組穩定、無未知取氣且流量差異明顯的時段，比較曲線交會情形，另留資料作驗證。此版逐時段計算，未自動聯合擬合。
+
+## 反算原理
+
+一維穩態、等溫、固定內徑、忽略加速與局部損失，沿線高程均勻變化。令 u=x/L，C=ZRT，B=2gΔz/C，A=πD²/4。用絕壓平方積分動量方程可得
+
+    p_in² − exp(B) p_out² = f C L/(D A²) ∫₀¹ exp(Bu) m(u)² du
+
+m 是正向質量流率。分段常數可以直接積分。固定高差時直接解 f，固定正 f 時在 ±3000 m 用二分法求高差。這等同在可行範圍內把該式殘差平方降到零。未知位置會改變積分權重。若 f 也未知，可由不同 f 補償位置變動，並無唯一定位。CSV 中位置空白代表全線平均，負 f 僅為數學延伸。
+
+預設為合成資料。17 km、內徑 0.6096 m、表壓 45 與 43 kgf/cm²、250000 與 248000 Nm³/h，平均流量零高差得 f 約 0.015286。若兩表誤差各假設 ±0.5%，合計界為 2490 Nm³/h。無法單靠 2000 Nm³/h 差額確認或排除洩漏。

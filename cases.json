@@ -1,0 +1,44 @@
+{
+  "正常運作": {
+    "pipe": {
+      "length": 17000.0,
+      "diameter": 0.6096,
+      "temperature": 292.15,
+      "z": 0.9,
+      "friction": 0.012,
+      "elevation": 0.0,
+      "elements": 100
+    },
+    "measurements": {
+      "inlet_gauge": 45.0,
+      "outlet_gauge": 43.42470337933204,
+      "inlet_flow": 250000.0,
+      "outlet_flow": 250000.0,
+      "outlet_temperature_c": 19.0
+    },
+    "leak_x": 8630.0,
+    "leak_flow": 0.0,
+    "mode": "flow"
+  },
+  "單點洩漏": {
+    "pipe": {
+      "length": 17000.0,
+      "diameter": 0.6096,
+      "temperature": 292.15,
+      "z": 0.9,
+      "friction": 0.012,
+      "elevation": 0.0,
+      "elements": 100
+    },
+    "measurements": {
+      "inlet_gauge": 45.0,
+      "outlet_gauge": 43.455950382807984,
+      "inlet_flow": 250000.0,
+      "outlet_flow": 245000.0,
+      "outlet_temperature_c": 19.0
+    },
+    "leak_x": 8630.0,
+    "leak_flow": 5000.0,
+    "mode": "flow"
+  }
+}
